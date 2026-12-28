@@ -1,0 +1,87 @@
+@import "tailwindcss";
+
+:root {
+  --cf-navy: #172238;
+  --cf-navy-hover: #21304f;
+  --cf-lilac: #a78bfa;
+  --cf-lilac-deep: #7c5ce6;
+  --cf-lavender: #ede9fe;
+  --cf-white: #ffffff;
+  --cf-canvas: #f4f5f7;
+  --cf-border: #e5e7eb;
+  --cf-border-subtle: #edf0f4;
+  --cf-muted: #5c667a;
+  --cf-green: #10b981;
+  --cf-green-soft: #ecfdf5;
+  --cf-amber-soft: #fffbeb;
+  --cf-rose-soft: #fff1f2;
+}
+
+@theme inline {
+  --color-navy: var(--cf-navy);
+  --color-navy-hover: var(--cf-navy-hover);
+  --color-lilac: var(--cf-lilac);
+  --color-lilac-deep: var(--cf-lilac-deep);
+  --color-lavender: var(--cf-lavender);
+  --color-canvas: var(--cf-canvas);
+  --color-surface: var(--cf-white);
+  --color-muted: var(--cf-muted);
+  --font-sans: var(--font-inter), system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-jakarta), var(--font-inter), system-ui, sans-serif;
+  --font-mono: var(--font-mono-code), ui-monospace, SFMono-Regular, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  background-color: var(--cf-canvas);
+  color: var(--cf-navy);
+  font-family: var(--font-inter), system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-jakarta), var(--font-inter), system-ui, sans-serif;
+  letter-spacing: -0.02em;
+}
+
+/* Scrollbar discreta para quadros Kanban e listas */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d5d9e2;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #b7bfd0;
+}
+
+@keyframes fadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.cf-animate-in {
+  animation: fadeSlideUp 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}

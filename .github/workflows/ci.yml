@@ -1,0 +1,75 @@
+name: CI — CreatorFlow
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: creatorflow_admin
+          POSTGRES_PASSWORD: creatorflow_admin_pass
+          POSTGRES_DB: creatorflow
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    env:
+      DATABASE_ADMIN_URL: postgresql://creatorflow_admin:creatorflow_admin_pass@127.0.0.1:5432/creatorflow
+      DATABASE_URL: postgresql://creatorflow_app:creatorflow_dev_pass@127.0.0.1:5432/creatorflow
+      AUTH_SESSION_SECRET: ci-creatorflow-secret-token-for-automated-tests-32chars
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Provision non-superuser RLS role in PostgreSQL
+        run: |
+          PGPASSWORD=creatorflow_admin_pass psql -h 127.0.0.1 -U creatorflow_admin -d creatorflow -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE authenticated NOLOGIN;
+          CREATE ROLE anon NOLOGIN;
+          CREATE ROLE service_role NOLOGIN BYPASSRLS;
+          CREATE ROLE creatorflow_app LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOBYPASSRLS PASSWORD 'creatorflow_dev_pass';
+          GRANT authenticated TO creatorflow_app;
+          GRANT anon TO creatorflow_app;
+          SQL
+
+      - name: Run database migrations
+        run: pnpm db:migrate
+
+      - name: TypeScript strict check
+        run: pnpm typecheck
+
+      - name: ESLint check
+        run: pnpm lint
+
+      - name: Run automated unit, AI, and RLS security tests
+        run: pnpm test
+
+      - name: Production build
+        run: pnpm build
