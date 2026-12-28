@@ -5,12 +5,12 @@ import {
   jsonError,
   jsonOk,
   parseJsonBody,
-  requireApiAuth,
+  requireApprovedApiAuth,
 } from "@/lib/http";
 import { demandSchema } from "@/lib/validation/schemas";
 
 export async function GET() {
-  const { ctx, errorResponse } = await requireApiAuth();
+  const { ctx, errorResponse } = await requireApprovedApiAuth();
   if (errorResponse) return errorResponse;
 
   const demands = await dbSelect(ctx.userId, "demands", {
@@ -21,7 +21,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { ctx, errorResponse } = await requireApiAuth();
+  const { ctx, errorResponse } = await requireApprovedApiAuth();
   if (errorResponse) return errorResponse;
 
   const { data, errorResponse: bodyErr } = await parseJsonBody(request, demandSchema);

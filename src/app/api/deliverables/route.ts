@@ -4,12 +4,12 @@ import {
   jsonError,
   jsonOk,
   parseJsonBody,
-  requireApiAuth,
+  requireApprovedApiAuth,
 } from "@/lib/http";
 import { deliverableSchema } from "@/lib/validation/schemas";
 
 export async function POST(request: Request) {
-  const { ctx, errorResponse } = await requireApiAuth();
+  const { ctx, errorResponse } = await requireApprovedApiAuth();
   if (errorResponse) return errorResponse;
 
   const { data, errorResponse: bodyErr } = await parseJsonBody(
@@ -34,7 +34,7 @@ export async function POST(request: Request) {
 }
 
 export async function PATCH(request: Request) {
-  const { ctx, errorResponse } = await requireApiAuth();
+  const { ctx, errorResponse } = await requireApprovedApiAuth();
   if (errorResponse) return errorResponse;
 
   const body = (await request.json().catch(() => ({}))) as {
@@ -58,7 +58,7 @@ export async function PATCH(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const { ctx, errorResponse } = await requireApiAuth();
+  const { ctx, errorResponse } = await requireApprovedApiAuth();
   if (errorResponse) return errorResponse;
 
   const { searchParams } = new URL(request.url);

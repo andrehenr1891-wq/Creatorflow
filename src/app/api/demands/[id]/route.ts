@@ -4,7 +4,7 @@ import {
   jsonError,
   jsonOk,
   parseJsonBody,
-  requireApiAuth,
+  requireApprovedApiAuth,
 } from "@/lib/http";
 import { demandSchema } from "@/lib/validation/schemas";
 
@@ -12,7 +12,7 @@ export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { ctx, errorResponse } = await requireApiAuth();
+  const { ctx, errorResponse } = await requireApprovedApiAuth();
   if (errorResponse) return errorResponse;
 
   const { id } = await context.params;
@@ -57,7 +57,7 @@ export async function DELETE(
   _request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { ctx, errorResponse } = await requireApiAuth();
+  const { ctx, errorResponse } = await requireApprovedApiAuth();
   if (errorResponse) return errorResponse;
 
   const { id } = await context.params;

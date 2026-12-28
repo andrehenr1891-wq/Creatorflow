@@ -13,6 +13,9 @@ export function jsonError(message: string, status = 400, details?: unknown) {
   );
 }
 
+/**
+ * Autenticação básica (permite consultar própria solicitação ou logout mesmo antes da aprovação).
+ */
 export async function requireApiAuth(): Promise<
   { ctx: AuthContext; errorResponse: null } | { ctx: null; errorResponse: NextResponse }
 > {
@@ -20,7 +23,53 @@ export async function requireApiAuth(): Promise<
   if (!ctx) {
     return {
       ctx: null,
-      errorResponse: jsonError("Sessão expirada ou não autenticada. Faça login novamente.", 401),
+      errorResponse: jsonError(
+        "Sessão expirada ou não autenticada. Faça login novamente.",
+        401
+      ),
+    };
+  }
+  return { ctx, errorResponse: null };
+}
+
+/**
+ * Exige conta APROVADA (ou Super Admin). Bloqueia no servidor qualquer acesso
+ * operacional, chat ou feedback por criadoras pendentes ou rejeitadas.
+ */
+export async function requireApprovedApiAuth(): Promise<
+  { ctx: AuthContext; errorResponse: null } | { ctx: null; errorResponse: NextResponse }
+> {
+  const { ctx, errorResponse } = await requireApiAuth();
+  if (errorResponse) return { ctx: null, errorResponse };
+
+  if (!ctx.isApproved) {
+    return {
+      ctx: null,
+      errorResponse: jsonError(
+        "Sua conta ainda aguarda aprovação administrativa para acessar este recurso.",
+        403
+      ),
+    };
+  }
+  return { ctx, errorResponse: null };
+}
+
+/**
+ * Exige papel exclusivo de Super Admin (validado no servidor + RLS).
+ */
+export async function requireSuperAdminApiAuth(): Promise<
+  { ctx: AuthContext; errorResponse: null } | { ctx: null; errorResponse: NextResponse }
+> {
+  const { ctx, errorResponse } = await requireApiAuth();
+  if (errorResponse) return { ctx: null, errorResponse };
+
+  if (!ctx.isSuperAdmin) {
+    return {
+      ctx: null,
+      errorResponse: jsonError(
+        "Acesso restrito à administração da plataforma (Super Admin).",
+        403
+      ),
     };
   }
   return { ctx, errorResponse: null };

@@ -1,11 +1,20 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 
-const PUBLIC_PATHS = ["/", "/login", "/cadastro"];
+const PUBLIC_PATHS = [
+  "/",
+  "/login",
+  "/cadastro",
+  "/precos",
+  "/termos",
+  "/privacidade",
+  "/recuperar-senha",
+];
 
 function isPublicPath(pathname: string): boolean {
   if (PUBLIC_PATHS.includes(pathname)) return true;
   if (pathname.startsWith("/api/auth/")) return true;
+  if (pathname === "/api/webhooks/billing") return true;
   if (pathname.startsWith("/_next/") || pathname.startsWith("/favicon")) return true;
   return false;
 }

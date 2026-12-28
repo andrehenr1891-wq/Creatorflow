@@ -1,9 +1,9 @@
 import { dbDelete, dbInsert, dbSelect } from "@/lib/db/adapter";
-import { jsonError, jsonOk, parseJsonBody, requireApiAuth } from "@/lib/http";
+import { jsonError, jsonOk, parseJsonBody, requireApprovedApiAuth } from "@/lib/http";
 import { pilotFeedbackSchema } from "@/lib/validation/schemas";
 
 export async function GET() {
-  const { ctx, errorResponse } = await requireApiAuth();
+  const { ctx, errorResponse } = await requireApprovedApiAuth();
   if (errorResponse) return errorResponse;
 
   const feedback = await dbSelect(ctx.userId, "pilot_feedback", {
@@ -14,7 +14,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { ctx, errorResponse } = await requireApiAuth();
+  const { ctx, errorResponse } = await requireApprovedApiAuth();
   if (errorResponse) return errorResponse;
 
   const { data, errorResponse: bodyErr } = await parseJsonBody(
@@ -36,7 +36,7 @@ export async function POST(request: Request) {
 }
 
 export async function DELETE(request: Request) {
-  const { ctx, errorResponse } = await requireApiAuth();
+  const { ctx, errorResponse } = await requireApprovedApiAuth();
   if (errorResponse) return errorResponse;
   const { searchParams } = new URL(request.url);
   const id = searchParams.get("id");

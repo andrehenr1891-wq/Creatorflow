@@ -54,6 +54,8 @@ const PILLARS = [
 export default async function HomePage() {
   const ctx = await getAuthContext();
   if (ctx) {
+    if (ctx.isSuperAdmin) redirect("/admin");
+    if (!ctx.isApproved) redirect("/aguardando-aprovacao");
     redirect(ctx.profile.onboarding_completed ? "/dashboard" : "/onboarding");
   }
 
@@ -71,6 +73,12 @@ export default async function HomePage() {
           </div>
           <div className="flex items-center gap-2.5">
             <Link
+              href="/precos"
+              className="hidden sm:inline-flex rounded-xl px-3.5 py-2 text-sm font-medium text-[#4B5568] hover:bg-[#F4F5F7] hover:text-[#172238]"
+            >
+              Planos & Founders
+            </Link>
+            <Link
               href="/login"
               className="rounded-xl px-4 py-2 text-sm font-medium text-[#172238] hover:bg-[#F4F5F7]"
             >
@@ -80,7 +88,7 @@ export default async function HomePage() {
               href="/cadastro"
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#172238] px-4 py-2 text-sm font-semibold text-white hover:bg-[#223254]"
             >
-              Criar conta
+              Solicitar acesso
               <ArrowRight className="h-4 w-4" />
             </Link>
           </div>

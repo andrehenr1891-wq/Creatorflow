@@ -1,10 +1,10 @@
 import { dbSelectOne, dbUpdate } from "@/lib/db/adapter";
 import { recordAuditLog } from "@/lib/audit";
-import { jsonError, jsonOk, parseJsonBody, requireApiAuth } from "@/lib/http";
+import { jsonError, jsonOk, parseJsonBody, requireApprovedApiAuth } from "@/lib/http";
 import { onboardingSchema } from "@/lib/validation/schemas";
 
 export async function GET() {
-  const { ctx, errorResponse } = await requireApiAuth();
+  const { ctx, errorResponse } = await requireApprovedApiAuth();
   if (errorResponse) return errorResponse;
 
   const preferences = await dbSelectOne(ctx.userId, "creator_preferences", {
@@ -18,7 +18,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { ctx, errorResponse } = await requireApiAuth();
+  const { ctx, errorResponse } = await requireApprovedApiAuth();
   if (errorResponse) return errorResponse;
 
   const { data, errorResponse: bodyError } = await parseJsonBody(

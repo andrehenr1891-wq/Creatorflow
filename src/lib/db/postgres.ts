@@ -1,35 +1,43 @@
 import { Pool, type PoolClient } from "pg";
-import { getAdminDatabaseUrl, getDatabaseUrl } from "./env";
+import {
+  getAdminDatabaseUrl,
+  getDatabaseUrl,
+  isLocalDatabaseUrl,
+} from "./env";
 
 declare global {
   var __cfAppPool: Pool | undefined;
   var __cfAdminPool: Pool | undefined;
 }
 
+function buildPoolConfig(connectionString: string, max: number) {
+  const local = isLocalDatabaseUrl(connectionString);
+  return {
+    connectionString,
+    max,
+    idleTimeoutMillis: 30_000,
+    ...(local ? {} : { ssl: { rejectUnauthorized: false } }),
+  };
+}
+
 function getAppPool(): Pool {
   if (!globalThis.__cfAppPool) {
-    globalThis.__cfAppPool = new Pool({
-      connectionString: getDatabaseUrl(),
-      max: 10,
-      idleTimeoutMillis: 30_000,
-    });
+    globalThis.__cfAppPool = new Pool(buildPoolConfig(getDatabaseUrl(), 10));
   }
   return globalThis.__cfAppPool;
 }
 
 function getAdminPool(): Pool {
   if (!globalThis.__cfAdminPool) {
-    globalThis.__cfAdminPool = new Pool({
-      connectionString: getAdminDatabaseUrl(),
-      max: 5,
-      idleTimeoutMillis: 30_000,
-    });
+    globalThis.__cfAdminPool = new Pool(
+      buildPoolConfig(getAdminDatabaseUrl(), 5)
+    );
   }
   return globalThis.__cfAdminPool;
 }
 
 /**
- * Executa operações no PostgreSQL local aplicando REALMENTE Row Level Security (RLS)
+ * Executa operações no PostgreSQL aplicando Row Level Security (RLS)
  * com a role `authenticated` e `request.jwt.claim.sub = userId`.
  */
 export async function withRlsUser<T>(
@@ -43,7 +51,9 @@ export async function withRlsUser<T>(
     await client.query("SELECT set_config('request.jwt.claim.sub', $1, true)", [
       userId,
     ]);
-    await client.query("SELECT set_config('request.jwt.claim.role', 'authenticated', true)");
+    await client.query(
+      "SELECT set_config('request.jwt.claim.role', 'authenticated', true)"
+    );
     const result = await fn(client);
     await client.query("COMMIT");
     return result;
@@ -57,7 +67,7 @@ export async function withRlsUser<T>(
 
 /**
  * Usado exclusivamente em fluxos privilegiados (cadastro em auth.users,
- * verificação de credenciais de login e exclusão LGPD de conta).
+ * verificação de credenciais de login, webhooks idempotentes e exclusão LGPD).
  */
 export async function withAdminDb<T>(
   fn: (client: PoolClient) => Promise<T>

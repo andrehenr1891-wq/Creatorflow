@@ -1,9 +1,9 @@
-import { requireAuthContext } from "@/lib/auth/session";
+import { requireApprovedCreator } from "@/lib/auth/session";
 import { dbSelectOne } from "@/lib/db/adapter";
 import { OnboardingWizard } from "@/components/modules/onboarding-wizard";
 
 export default async function OnboardingPage() {
-  const ctx = await requireAuthContext();
+  const ctx = await requireApprovedCreator();
   const prefs = await dbSelectOne<Record<string, unknown>>(
     ctx.userId,
     "creator_preferences",

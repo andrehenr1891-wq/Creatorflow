@@ -1,9 +1,9 @@
 import { dbInsert, dbSelect } from "@/lib/db/adapter";
-import { jsonError, jsonOk, parseJsonBody, requireApiAuth } from "@/lib/http";
+import { jsonError, jsonOk, parseJsonBody, requireApprovedApiAuth } from "@/lib/http";
 import { publishedContentSchema } from "@/lib/validation/schemas";
 
 export async function GET() {
-  const { ctx, errorResponse } = await requireApiAuth();
+  const { ctx, errorResponse } = await requireApprovedApiAuth();
   if (errorResponse) return errorResponse;
 
   const [published, metrics] = await Promise.all([
@@ -26,7 +26,7 @@ export async function GET() {
 }
 
 export async function POST(request: Request) {
-  const { ctx, errorResponse } = await requireApiAuth();
+  const { ctx, errorResponse } = await requireApprovedApiAuth();
   if (errorResponse) return errorResponse;
 
   const { data, errorResponse: bodyErr } = await parseJsonBody(

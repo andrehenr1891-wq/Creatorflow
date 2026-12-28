@@ -27,7 +27,16 @@ export async function recordAuditLog(params: {
 export async function createNotification(params: {
   userId: string;
   workspaceId: string;
-  type: "prazo" | "demanda" | "parceria" | "financeiro" | "ia" | "sistema";
+  type:
+    | "prazo"
+    | "demanda"
+    | "parceria"
+    | "financeiro"
+    | "ia"
+    | "sistema"
+    | "aprovacao"
+    | "chat"
+    | "feedback";
   title: string;
   body?: string;
   link?: string;

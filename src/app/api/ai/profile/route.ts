@@ -1,10 +1,10 @@
 import { dbSelectOne, dbUpdate } from "@/lib/db/adapter";
 import { recordAuditLog } from "@/lib/audit";
-import { jsonError, jsonOk, requireApiAuth } from "@/lib/http";
+import { jsonError, jsonOk, requireApprovedApiAuth } from "@/lib/http";
 import { communicationProfileSchema } from "@/lib/validation/schemas";
 
 export async function GET() {
-  const { ctx, errorResponse } = await requireApiAuth();
+  const { ctx, errorResponse } = await requireApprovedApiAuth();
   if (errorResponse) return errorResponse;
 
   const profile = await dbSelectOne(ctx.userId, "communication_profiles", {
@@ -19,7 +19,7 @@ export async function GET() {
 }
 
 export async function PATCH(request: Request) {
-  const { ctx, errorResponse } = await requireApiAuth();
+  const { ctx, errorResponse } = await requireApprovedApiAuth();
   if (errorResponse) return errorResponse;
 
   const raw = (await request.json().catch(() => null)) as Record<string, unknown> | null;

@@ -57,3 +57,14 @@
    - `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - `SUPABASE_SERVICE_ROLE_KEY` (para exclusão definitiva de conta LGPD)
    - `OPENAI_API_KEY` (opcional — habilita geração por LLM externo; sem ela, a assistente opera em Modo Contextual Local usando dados reais do workspace).
+
+## Atualização CreatorFlow 2.0 / 3.0 (2026-12-28)
+- [x] **Auditoria Completa (Fase Zero)**: `AUDIT_REPORT.md` criado com classificação P0–P3.
+- [x] **Migrations `0004`, `0005` e `0006`**: roles, `creator_applications`, `plans` (`CREATORFLOW FOUNDERS — GRATUITO` + `Free`, `Creator`, `Creator Pro`, `Agency`), `subscriptions`, `conversations`, `conversation_participants`, `messages`, `message_attachments`, `feedback`, `feedback_updates`, `admin_dev_tasks`, `platform_settings`, `private_business_*` (segregado por RLS), `abuse_incident_reports`, `coupons` e `billing_webhook_events`.
+- [x] **Fluxo Obrigatório de Aprovação**: `/cadastro` (11 campos), bloqueio real em `/aguardando-aprovacao` e 29+ rotas `/api/*`, aprovação/rejeição/solicitação de info no Super Admin.
+- [x] **Painel Super Admin (`/admin/*`)**: `AdminShell` dedicado em Azul-Marinho + todas as 8 seções (`Visão geral`, `Criadoras`, `Aprovações`, `Chat`, `Feedbacks`, `Planos & Founders`, `Indicadores`, `Configurações`).
+- [x] **Chat Privado em Tempo Real (`/chat` e `/admin/chat`)**: Supabase Realtime + fallback automático, indicadores `Enviada / Entregue / Lida`, anexos privados e isolamento rigoroso por RLS.
+- [x] **Central de Feedback (`/feedback` e `/admin/feedbacks`)**: categorias, status, histórico, tempo médio de resposta e conversão em tarefas internas de desenvolvimento.
+- [x] **Módulo Private Business (18+) (`/private-business`)**: aferição etária, Política de Uso Aceitável, limites profissionais, pacotes comerciais, agenda de disponibilidade, histórico de acessos e canal de denúncias (sem hospedagem explícita).
+- [x] **Central de Comando & IA**: Indicador de Sobrecarga Operacional no Dashboard, cota mensal de IA por plano + rate limiting.
+- [x] **Comercial, Legal & Segurança**: `/precos`, `/termos`, `/privacidade`, webhook de pagamentos HMAC idempotente (`/api/webhooks/billing`), correção do fallback `127.0.0.1:5432` em produção na Vercel, `LGPD.md`, `DEPLOYMENT.md` e `PRODUCTION_READINESS_REPORT.md`.

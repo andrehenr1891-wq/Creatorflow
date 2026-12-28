@@ -5,8 +5,12 @@ import { createSupabaseServerClient } from "./supabase-server";
 export const ALLOWED_TABLES = new Set([
   "users",
   "profiles",
+  "roles",
+  "creator_applications",
   "workspaces",
   "workspace_members",
+  "plans",
+  "subscriptions",
   "creator_preferences",
   "communication_profiles",
   "social_accounts",
@@ -29,13 +33,32 @@ export const ALLOWED_TABLES = new Set([
   "ai_interactions",
   "audit_logs",
   "pilot_feedback",
+  "conversations",
+  "conversation_participants",
+  "messages",
+  "message_attachments",
+  "feedback",
+  "feedback_updates",
+  "admin_dev_tasks",
+  "platform_settings",
+  "private_business_profiles",
+  "private_business_packages",
+  "private_business_availability",
+  "private_business_access_logs",
+  "abuse_incident_reports",
+  "coupons",
+  "billing_webhook_events",
 ] as const);
 
 export type AllowedTable =
   | "users"
   | "profiles"
+  | "roles"
+  | "creator_applications"
   | "workspaces"
   | "workspace_members"
+  | "plans"
+  | "subscriptions"
   | "creator_preferences"
   | "communication_profiles"
   | "social_accounts"
@@ -57,7 +80,22 @@ export type AllowedTable =
   | "notifications"
   | "ai_interactions"
   | "audit_logs"
-  | "pilot_feedback";
+  | "pilot_feedback"
+  | "conversations"
+  | "conversation_participants"
+  | "messages"
+  | "message_attachments"
+  | "feedback"
+  | "feedback_updates"
+  | "admin_dev_tasks"
+  | "platform_settings"
+  | "private_business_profiles"
+  | "private_business_packages"
+  | "private_business_availability"
+  | "private_business_access_logs"
+  | "abuse_incident_reports"
+  | "coupons"
+  | "billing_webhook_events";
 
 const IDENT_RE = /^[a-z_][a-z0-9_]*$/;
 
@@ -84,6 +122,9 @@ const JSONB_COLUMNS = new Set([
   "references_links",
   "history",
   "metadata",
+  "permissions",
+  "profile_links",
+  "payload",
 ]);
 
 function preparePgValue(column: string, value: unknown): unknown {

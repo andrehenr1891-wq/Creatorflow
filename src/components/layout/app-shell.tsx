@@ -20,6 +20,9 @@ import {
   X,
   LogOut,
   CheckCheck,
+  MessageSquareHeart,
+  MessageCircle,
+  Shield,
 } from "lucide-react";
 import { cn } from "@/components/ui/primitives";
 import { useToast } from "@/components/ui/toast";
@@ -41,7 +44,10 @@ interface AppShellProps {
     email: string;
     workspaceName: string;
     onboardingCompleted: boolean;
+    isSuperAdmin?: boolean;
+    planName?: string;
   };
+  unreadChatCount?: number;
   notifications: NotificationItem[];
   children: React.ReactNode;
 }
@@ -66,9 +72,12 @@ const NAV_GROUPS = [
     ],
   },
   {
-    label: "Inteligência & Estúdio",
+    label: "Relacionamento & IA",
     items: [
+      { href: "/chat", label: "Chat com Admin", icon: MessageCircle, badgeKey: "chat" as const },
+      { href: "/feedback", label: "Feedbacks", icon: MessageSquareHeart },
       { href: "/assistente", label: "Assistente IA", icon: Sparkles },
+      { href: "/private-business", label: "Private Business (18+)", icon: Shield },
       { href: "/piloto", label: "Área do Piloto", icon: ClipboardCheck },
       { href: "/configuracoes", label: "Configurações", icon: Settings },
     ],
@@ -79,11 +88,16 @@ const MOBILE_TABS = [
   { href: "/dashboard", label: "Hoje", icon: LayoutDashboard },
   { href: "/ideias", label: "Ideias", icon: Lightbulb },
   { href: "/producao", label: "Produção", icon: Clapperboard },
-  { href: "/demandas", label: "Demandas", icon: Inbox },
+  { href: "/chat", label: "Chat", icon: MessageCircle },
   { href: "/assistente", label: "IA", icon: Sparkles },
 ];
 
-export function AppShell({ user, notifications: initialNotifications, children }: AppShellProps) {
+export function AppShell({
+  user,
+  unreadChatCount = 0,
+  notifications: initialNotifications,
+  children,
+}: AppShellProps) {
   const pathname = usePathname();
   const router = useRouter();
   const { notify } = useToast();
@@ -140,7 +154,14 @@ export function AppShell({ user, notifications: initialNotifications, children }
                         active ? "text-[#6D4AFF]" : "text-[#7B869B]"
                       )}
                     />
-                    <span className="truncate">{item.label}</span>
+                    <span className="truncate flex-1">{item.label}</span>
+                    {"badgeKey" in item &&
+                      item.badgeKey === "chat" &&
+                      unreadChatCount > 0 && (
+                        <span className="rounded-full bg-[#7C5CE6] px-1.5 py-0.5 text-[10px] font-bold text-white">
+                          {unreadChatCount}
+                        </span>
+                      )}
                   </Link>
                 </li>
               );
@@ -171,7 +192,16 @@ export function AppShell({ user, notifications: initialNotifications, children }
 
         {renderNavLinks()}
 
-        <div className="border-t border-[#EDF0F4] p-3">
+        <div className="border-t border-[#EDF0F4] p-3 space-y-2">
+          {user.isSuperAdmin && (
+            <Link
+              href="/admin"
+              className="flex items-center justify-center gap-2 rounded-xl bg-[#172238] px-3 py-2 text-xs font-semibold text-white hover:bg-[#223254]"
+            >
+              <Shield className="h-3.5 w-3.5 text-[#A78BFA]" />
+              Painel Super Admin
+            </Link>
+          )}
           <div className="flex items-center justify-between gap-2 rounded-xl bg-[#F8F9FB] px-3 py-2.5">
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold text-[#172238]">

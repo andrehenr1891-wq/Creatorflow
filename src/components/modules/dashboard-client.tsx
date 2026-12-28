@@ -242,17 +242,66 @@ export function DashboardClient({
     }
   }
 
+  // Indicador de Sobrecarga Operacional (Seção 12 — sem pressão nem gamificação excessiva)
+  const overloadSignal = useMemo(() => {
+    const in48h = new Date(
+      new Date(`${todayStr}T00:00:00`).getTime() + 2 * 24 * 60 * 60 * 1000
+    )
+      .toISOString()
+      .slice(0, 10);
+    const dueSoonTasks = pendingTasks.filter(
+      (t) => t.due_date && String(t.due_date) <= in48h
+    );
+    const dueSoonPubs = upcomingCalendar.filter(
+      (e) => String(e.scheduled_date || "") <= in48h
+    );
+    const urgentDemands = openDemands.filter((d) => d.priority === "urgente");
+    const loadScore =
+      overdueTasks.length * 2 +
+      dueSoonTasks.length +
+      dueSoonPubs.length +
+      urgentDemands.length * 2;
+
+    if (loadScore >= 6) {
+      return {
+        level: "concentrada" as const,
+        label: "Semana concentrada — vale redistribuir",
+        detail: `${overdueTasks.length} atraso(s), ${dueSoonTasks.length} tarefa(s) e ${dueSoonPubs.length} publicação(ões) nas próximas 48h. Considere reagendar 1 ou 2 entregas para manter leveza.`,
+        tone: "amber" as const,
+      };
+    }
+    if (loadScore >= 3) {
+      return {
+        level: "atencao" as const,
+        label: "Atenção leve aos prazos próximos",
+        detail: `${dueSoonTasks.length} tarefa(s) e ${dueSoonPubs.length} publicação(ões) chegando nos próximos 2 dias.`,
+        tone: "lavender" as const,
+      };
+    }
+    return {
+      level: "equilibrada" as const,
+      label: "Ritmo equilibrado",
+      detail: "Sem conflitos críticos de prazo detectados para as próximas 48h.",
+      tone: "green" as const,
+    };
+  }, [pendingTasks, upcomingCalendar, openDemands, overdueTasks.length, todayStr]);
+
   return (
     <div className="space-y-6 cf-animate-in">
       <PageHeader
         title={`Olá, ${displayName || "Criadora"}`}
         subtitle={
           niche
-            ? `Resumo operacional do seu estúdio de ${niche} — tudo organizado no seu ritmo.`
-            : "Aqui está a visão clara do seu dia, produção, demandas e parcerias."
+            ? `Central de comando do seu estúdio de ${niche} — organização leve e no seu ritmo.`
+            : "Central de comando: seu dia, produção, demandas, parcerias, sobrecarga e chat com a equipe."
         }
         actions={
           <>
+            <Link href="/chat">
+              <Button variant="lavender" size="sm">
+                Chat com Admin
+              </Button>
+            </Link>
             <Link href="/ideias">
               <Button variant="secondary" size="sm">
                 <Lightbulb className="h-4 w-4 text-[#6D4AFF]" />
@@ -268,6 +317,28 @@ export function DashboardClient({
           </>
         }
       />
+
+      {/* Indicador de Sobrecarga Operacional (Seção 12) */}
+      <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between border-[#E7EAF0]">
+        <div className="flex items-start gap-3">
+          <Badge tone={overloadSignal.tone}>{overloadSignal.label}</Badge>
+          <p className="text-xs text-[#4B5568] leading-relaxed">
+            {overloadSignal.detail}
+          </p>
+        </div>
+        <div className="flex items-center gap-2 shrink-0">
+          <Link href="/calendario">
+            <Button variant="secondary" size="sm">
+              Ajustar prazos
+            </Button>
+          </Link>
+          <Link href="/feedback">
+            <Button variant="ghost" size="sm">
+              Enviar feedback
+            </Button>
+          </Link>
+        </div>
+      </Card>
 
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">

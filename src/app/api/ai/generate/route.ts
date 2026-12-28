@@ -1,6 +1,7 @@
 import { dbInsert, dbSelect, dbSelectOne } from "@/lib/db/adapter";
 import { recordAuditLog } from "@/lib/audit";
-import { jsonError, jsonOk, parseJsonBody, requireApiAuth } from "@/lib/http";
+import { jsonError, jsonOk, parseJsonBody, requireApprovedApiAuth } from "@/lib/http";
+import { checkRateLimit } from "@/lib/security/rate-limit";
 import { aiGenerateSchema } from "@/lib/validation/schemas";
 import {
   runContextualAssistant,
@@ -8,8 +9,21 @@ import {
 } from "@/lib/ai/assistant";
 
 export async function POST(request: Request) {
-  const { ctx, errorResponse } = await requireApiAuth();
+  const { ctx, errorResponse } = await requireApprovedApiAuth();
   if (errorResponse) return errorResponse;
+
+  // Rate limiting por usuária (proteção de custos e abuso)
+  const rl = checkRateLimit({
+    key: `ai:${ctx.userId}`,
+    limit: 20,
+    windowMs: 60_000,
+  });
+  if (!rl.allowed) {
+    return jsonError(
+      `Limite de requisições atingido. Aguarde ${rl.retryAfterSeconds}s antes de tentar novamente.`,
+      429
+    );
+  }
 
   // Bloqueio LGPD: exige consentimento explícito para uso de dados pela IA
   if (!ctx.profile.ai_data_consent) {
@@ -17,6 +31,29 @@ export async function POST(request: Request) {
       "Ative o consentimento de uso de dados pela Assistente IA antes de gerar sugestões contextualizadas (LGPD).",
       403
     );
+  }
+
+  // Controle de cota mensal de IA por plano (Seção 13)
+  const monthlyLimit = ctx.plan?.aiMonthlyLimit ?? 80;
+  if (!ctx.isSuperAdmin && monthlyLimit > 0) {
+    const monthStart = new Date();
+    monthStart.setDate(1);
+    monthStart.setHours(0, 0, 0, 0);
+    const existingUses = await dbSelect<{ created_at: string }>(
+      ctx.userId,
+      "ai_interactions",
+      { eq: { workspace_id: ctx.workspaceId } }
+    );
+    const usedThisMonth = existingUses.filter(
+      (i) => new Date(i.created_at).getTime() >= monthStart.getTime()
+    ).length;
+
+    if (usedThisMonth >= monthlyLimit) {
+      return jsonError(
+        `Você atingiu o limite mensal de ${monthlyLimit} interações de IA do seu plano (${ctx.plan?.name || "atual"}).`,
+        429
+      );
+    }
   }
 
   const { data, errorResponse: bodyErr } = await parseJsonBody(

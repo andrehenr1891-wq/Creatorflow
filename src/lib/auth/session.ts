@@ -9,16 +9,45 @@ import { dbSelect, dbSelectOne } from "@/lib/db/adapter";
 
 export const LOCAL_SESSION_COOKIE = "cf_session";
 
+export type SystemRole = "super_admin" | "creator" | "team_member";
+export type AccountStatus =
+  | "pending"
+  | "under_review"
+  | "awaiting_info"
+  | "approved"
+  | "rejected"
+  | "suspended";
+
+export interface ActivePlanInfo {
+  planId: string;
+  code: string;
+  name: string;
+  priceBrl: number;
+  isPartnerProgram: boolean;
+  maxUsers: number;
+  storageLimitMb: number;
+  aiMonthlyLimit: number;
+  enabledModules: string[];
+  subscriptionStatus: string;
+}
+
 export interface AuthContext {
   userId: string;
   email: string;
   workspaceId: string;
   workspaceName: string;
   workspaceRole: "owner" | "admin" | "editor" | "viewer";
+  systemRole: SystemRole;
+  accountStatus: AccountStatus;
+  isSuperAdmin: boolean;
+  isApproved: boolean;
+  isActive: boolean;
+  plan: ActivePlanInfo | null;
   profile: {
     id: string;
     full_name: string;
     display_name: string;
+    professional_name: string;
     avatar_url: string | null;
     bio: string;
     niche: string;
@@ -27,6 +56,10 @@ export interface AuthContext {
     ai_data_consent: boolean;
     ai_consent_at: string | null;
     data_retention_days: number;
+    system_role: SystemRole;
+    account_status: AccountStatus;
+    is_active: boolean;
+    approved_at: string | null;
   };
 }
 
@@ -79,7 +112,9 @@ export function verifySessionToken(token: string | undefined): SessionPayload | 
     return null;
   }
   try {
-    const parsed = JSON.parse(Buffer.from(data, "base64url").toString("utf8")) as SessionPayload;
+    const parsed = JSON.parse(
+      Buffer.from(data, "base64url").toString("utf8")
+    ) as SessionPayload;
     if (!parsed.sub || !parsed.exp || parsed.exp < Math.floor(Date.now() / 1000)) {
       return null;
     }
@@ -94,7 +129,7 @@ async function setLocalSessionCookie(userId: string, email: string): Promise<voi
   const token = signSessionToken({
     sub: userId,
     email,
-    exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7, // 7 dias
+    exp: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 7,
   });
   cookieStore.set(LOCAL_SESSION_COOKIE, token, {
     httpOnly: true,
@@ -113,23 +148,35 @@ export async function signUpAccount(input: {
   email: string;
   password: string;
   fullName: string;
-}): Promise<{ userId: string; email: string }> {
+  professionalName?: string;
+}): Promise<{ userId: string; email: string; isSuperAdmin: boolean }> {
   const email = input.email.trim().toLowerCase();
   const fullName = input.fullName.trim();
+  const professionalName = (input.professionalName || fullName).trim();
+
+  const superAdminEmail = (process.env.SUPER_ADMIN_EMAIL || "")
+    .trim()
+    .toLowerCase();
+  const isSuperAdmin = Boolean(superAdminEmail && email === superAdminEmail);
+
+  const meta = {
+    full_name: fullName,
+    professional_name: professionalName,
+    system_role: isSuperAdmin ? "super_admin" : "creator",
+    auto_approve: isSuperAdmin ? "true" : "false",
+  };
 
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
     const { data, error } = await supabase.auth.signUp({
       email,
       password: input.password,
-      options: {
-        data: { full_name: fullName },
-      },
+      options: { data: meta },
     });
     if (error || !data.user) {
       throw new Error(error?.message || "Não foi possível criar a conta.");
     }
-    return { userId: data.user.id, email: data.user.email ?? email };
+    return { userId: data.user.id, email: data.user.email ?? email, isSuperAdmin };
   }
 
   const passwordHash = hashPassword(input.password);
@@ -144,13 +191,13 @@ export async function signUpAccount(input: {
       `INSERT INTO auth.users (email, encrypted_password, raw_user_meta_data)
        VALUES ($1, $2, $3::jsonb)
        RETURNING id, email`,
-      [email, passwordHash, JSON.stringify({ full_name: fullName })]
+      [email, passwordHash, JSON.stringify(meta)]
     );
     return res.rows[0];
   });
 
   await setLocalSessionCookie(created.id, created.email);
-  return { userId: created.id, email: created.email };
+  return { userId: created.id, email: created.email, isSuperAdmin };
 }
 
 export async function signInAccount(input: {
@@ -246,12 +293,51 @@ export async function getAuthContext(): Promise<AuthContext | null> {
     );
     if (!workspace) return null;
 
+    // Carregar plano vinculado (se existir)
+    let plan: ActivePlanInfo | null = null;
+    const sub = await dbSelectOne<{ plan_id: string; status: string }>(
+      userId,
+      "subscriptions",
+      { workspace_id: workspace.id }
+    );
+    if (sub) {
+      const planRow = await dbSelectOne<Record<string, unknown>>(userId, "plans", {
+        id: sub.plan_id,
+      });
+      if (planRow) {
+        plan = {
+          planId: String(planRow.id),
+          code: String(planRow.code),
+          name: String(planRow.name),
+          priceBrl: Number(planRow.price_brl || 0),
+          isPartnerProgram: Boolean(planRow.is_partner_program),
+          maxUsers: Number(planRow.max_users || 1),
+          storageLimitMb: Number(planRow.storage_limit_mb || 500),
+          aiMonthlyLimit: Number(planRow.ai_monthly_limit || 80),
+          enabledModules: (planRow.enabled_modules as string[]) || [],
+          subscriptionStatus: sub.status,
+        };
+      }
+    }
+
+    const systemRole = (profile.system_role || "creator") as SystemRole;
+    const accountStatus = (profile.account_status || "pending") as AccountStatus;
+    const isActive = profile.is_active !== false;
+    const isSuperAdmin = systemRole === "super_admin" && isActive;
+    const isApproved = isSuperAdmin || (accountStatus === "approved" && isActive);
+
     return {
       userId,
       email,
       workspaceId: workspace.id,
       workspaceName: workspace.name,
       workspaceRole: membership.role,
+      systemRole,
+      accountStatus,
+      isSuperAdmin,
+      isApproved,
+      isActive,
+      plan,
       profile,
     };
   } catch {
@@ -263,6 +349,30 @@ export async function requireAuthContext(): Promise<AuthContext> {
   const ctx = await getAuthContext();
   if (!ctx) {
     redirect("/login");
+  }
+  return ctx;
+}
+
+/**
+ * Exige que a usuária esteja autenticada E aprovada (ou Super Admin).
+ * Criadoras pendentes, em análise, aguardando informações ou rejeitadas
+ * são bloqueadas no servidor e redirecionadas para /aguardando-aprovacao.
+ */
+export async function requireApprovedCreator(): Promise<AuthContext> {
+  const ctx = await requireAuthContext();
+  if (!ctx.isApproved) {
+    redirect("/aguardando-aprovacao");
+  }
+  return ctx;
+}
+
+/**
+ * Exige permissão exclusiva de Super Admin.
+ */
+export async function requireSuperAdmin(): Promise<AuthContext> {
+  const ctx = await requireAuthContext();
+  if (!ctx.isSuperAdmin) {
+    redirect(ctx.isApproved ? "/dashboard" : "/aguardando-aprovacao");
   }
   return ctx;
 }

@@ -1,12 +1,12 @@
 import { dbInsert, dbSelectOne, dbUpdate } from "@/lib/db/adapter";
 import { recordAuditLog } from "@/lib/audit";
-import { jsonError, jsonOk, requireApiAuth } from "@/lib/http";
+import { jsonError, jsonOk, requireApprovedApiAuth } from "@/lib/http";
 
 export async function POST(
   _request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { ctx, errorResponse } = await requireApiAuth();
+  const { ctx, errorResponse } = await requireApprovedApiAuth();
   if (errorResponse) return errorResponse;
 
   const { id } = await context.params;

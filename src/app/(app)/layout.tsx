@@ -1,6 +1,6 @@
 import React from "react";
-import { requireAuthContext } from "@/lib/auth/session";
-import { dbSelect } from "@/lib/db/adapter";
+import { requireApprovedCreator } from "@/lib/auth/session";
+import { dbSelect, dbSelectOne } from "@/lib/db/adapter";
 import { AppShell } from "@/components/layout/app-shell";
 
 interface NotificationRow {
@@ -19,13 +19,19 @@ export default async function AuthenticatedLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const ctx = await requireAuthContext();
+  // Gate obrigatório: bloqueia no servidor criadoras pendentes, em análise ou rejeitadas
+  const ctx = await requireApprovedCreator();
 
-  const notifications = await dbSelect<NotificationRow>(ctx.userId, "notifications", {
-    eq: { workspace_id: ctx.workspaceId, user_id: ctx.userId },
-    orderBy: { column: "created_at", ascending: false },
-    limit: 15,
-  });
+  const [notifications, conversation] = await Promise.all([
+    dbSelect<NotificationRow>(ctx.userId, "notifications", {
+      eq: { workspace_id: ctx.workspaceId, user_id: ctx.userId },
+      orderBy: { column: "created_at", ascending: false },
+      limit: 15,
+    }),
+    dbSelectOne<{ unread_by_creator: number }>(ctx.userId, "conversations", {
+      creator_user_id: ctx.userId,
+    }),
+  ]);
 
   return (
     <AppShell
@@ -35,7 +41,10 @@ export default async function AuthenticatedLayout({
         email: ctx.email,
         workspaceName: ctx.workspaceName,
         onboardingCompleted: ctx.profile.onboarding_completed,
+        isSuperAdmin: ctx.isSuperAdmin,
+        planName: ctx.plan?.name || "CREATORFLOW PARCEIRA — GRATUITO",
       }}
+      unreadChatCount={Number(conversation?.unread_by_creator || 0)}
       notifications={notifications}
     >
       {children}

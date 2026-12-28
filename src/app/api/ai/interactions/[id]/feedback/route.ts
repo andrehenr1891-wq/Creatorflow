@@ -1,12 +1,12 @@
 import { dbSelectOne, dbUpdate } from "@/lib/db/adapter";
-import { jsonError, jsonOk, parseJsonBody, requireApiAuth } from "@/lib/http";
+import { jsonError, jsonOk, parseJsonBody, requireApprovedApiAuth } from "@/lib/http";
 import { aiFeedbackSchema } from "@/lib/validation/schemas";
 
 export async function PATCH(
   request: Request,
   context: { params: Promise<{ id: string }> }
 ) {
-  const { ctx, errorResponse } = await requireApiAuth();
+  const { ctx, errorResponse } = await requireApprovedApiAuth();
   if (errorResponse) return errorResponse;
 
   const { id } = await context.params;

@@ -272,3 +272,155 @@ export function formatDateBR(dateStr: string | null | undefined): string {
     year: "numeric",
   }).format(date);
 }
+
+// ==============================================================================
+// CreatorFlow 2.0 — Constantes de Governança, Aprovação, Planos, Chat e Feedback
+// ==============================================================================
+
+export const APPLICATION_STATUSES = [
+  { key: "pendente", label: "Pendente", tone: "amber" },
+  { key: "em_analise", label: "Em análise", tone: "lavender" },
+  { key: "aguardando_informacoes", label: "Aguardando informações", tone: "amber" },
+  { key: "aprovado", label: "Aprovado", tone: "green" },
+  { key: "rejeitado", label: "Rejeitado", tone: "rose" },
+] as const;
+
+export const FEEDBACK_CATEGORIES = [
+  { key: "sugestao", label: "Sugestão" },
+  { key: "problema_tecnico", label: "Problema técnico" },
+  { key: "dificuldade_uso", label: "Dificuldade de utilização" },
+  { key: "solicitacao_funcionalidade", label: "Solicitação de funcionalidade" },
+  { key: "experiencia_positiva", label: "Experiência positiva" },
+  { key: "outra", label: "Outra categoria" },
+] as const;
+
+export const FEEDBACK_STATUSES = [
+  { key: "recebido", label: "Recebido", tone: "neutral" },
+  { key: "em_analise", label: "Em análise", tone: "lavender" },
+  { key: "em_desenvolvimento", label: "Em desenvolvimento", tone: "amber" },
+  { key: "implementado", label: "Implementado", tone: "green" },
+  { key: "nao_planejado", label: "Não planejado", tone: "rose" },
+] as const;
+
+export const CONVERSATION_STATUSES = [
+  { key: "aberta", label: "Aberta", tone: "lavender" },
+  { key: "aguardando_resposta", label: "Aguardando resposta", tone: "amber" },
+  { key: "resolvida", label: "Resolvida", tone: "green" },
+] as const;
+
+export const MESSAGE_CATEGORIES = [
+  { key: "mensagem", label: "Mensagem" },
+  { key: "feedback", label: "Feedback" },
+  { key: "sugestao", label: "Sugestão" },
+  { key: "problema", label: "Problema" },
+] as const;
+
+export const PLAN_STATUSES = [
+  { key: "ativo", label: "Ativo" },
+  { key: "em_breve", label: "Em breve" },
+  { key: "inativo", label: "Inativo" },
+] as const;
+
+export const DEV_TASK_STATUSES = [
+  { key: "backlog", label: "Backlog" },
+  { key: "em_andamento", label: "Em desenvolvimento" },
+  { key: "concluida", label: "Concluída" },
+] as const;
+
+export const ALL_PLATFORM_MODULES = [
+  { key: "dashboard", label: "Dashboard" },
+  { key: "ideias", label: "Banco de Ideias" },
+  { key: "calendario", label: "Calendário Editorial" },
+  { key: "producao", label: "Produção" },
+  { key: "demandas", label: "Central de Demandas" },
+  { key: "parcerias", label: "CRM de Parcerias" },
+  { key: "publicacoes", label: "Publicações" },
+  { key: "financeiro", label: "Financeiro" },
+  { key: "assistente", label: "Assistente IA" },
+  { key: "chat", label: "Chat com Admin" },
+  { key: "feedback", label: "Central de Feedback" },
+  { key: "piloto", label: "Área do Piloto" },
+] as const;
+
+// ==============================================================================
+// CreatorFlow 3.0 — Sistema Multicategoria (11 Categorias) e Private Business
+// ==============================================================================
+
+export const CREATOR_CATEGORIES = [
+  {
+    key: "influenciador",
+    label: "Influenciador Digital",
+    description: "Calendário editorial, campanhas, marcas, publicações e métricas.",
+    focusModules: ["calendario", "parcerias", "publicacoes"],
+  },
+  {
+    key: "criador_adulto",
+    label: "Criador Adulto (18+)",
+    description:
+      "Gestão profissional de negócios privados, limites, agenda, pacotes e proteção contra abusos (sem hospedagem explícita).",
+    focusModules: ["private-business", "demandas", "financeiro"],
+  },
+  {
+    key: "ugc",
+    label: "Criador UGC",
+    description: "Briefings, entregáveis, aprovações, revisões, contratos e cobranças.",
+    focusModules: ["producao", "parcerias", "financeiro"],
+  },
+  {
+    key: "youtube",
+    label: "YouTube",
+    description: "Roteiros longos, produção em etapas, cronograma e reaproveitamento em cortes.",
+    focusModules: ["ideias", "producao", "calendario"],
+  },
+  {
+    key: "streaming",
+    label: "Streaming / Lives",
+    description: "Agenda de transmissões, pautas, patrocinadores e cortes.",
+    focusModules: ["calendario", "demandas", "parcerias"],
+  },
+  {
+    key: "podcast",
+    label: "Podcast",
+    description: "Pautas de episódios, agenda de convidados, edição e distribuição.",
+    focusModules: ["ideias", "producao", "calendario"],
+  },
+  {
+    key: "educacao",
+    label: "Criador Educacional",
+    description: "Aulas, materiais, lançamentos, turmas e produtos digitais.",
+    focusModules: ["ideias", "producao", "financeiro"],
+  },
+  {
+    key: "arte_design",
+    label: "Arte e Design",
+    description: "Comissões, entregas criativas, prazos e portfólio comercial.",
+    focusModules: ["demandas", "producao", "financeiro"],
+  },
+  {
+    key: "fotografia",
+    label: "Fotografia",
+    description: "Ensaios, entregas de clientes, agenda e gestão financeira.",
+    focusModules: ["calendario", "demandas", "financeiro"],
+  },
+  {
+    key: "audiovisual",
+    label: "Produção Audiovisual",
+    description: "Captação, pós-produção, revisões com clientes e entregáveis.",
+    focusModules: ["producao", "parcerias", "financeiro"],
+  },
+  {
+    key: "outros",
+    label: "Outros",
+    description: "Fluxo flexível adaptado à sua própria operação criativa.",
+    focusModules: ["dashboard", "ideias", "producao"],
+  },
+] as const;
+
+export const ABUSE_REPORT_CATEGORIES = [
+  { key: "solicitacao_inadequada", label: "Solicitação inadequada / abusiva" },
+  { key: "assedio", label: "Assédio ou ameaça" },
+  { key: "exposicao_indevida", label: "Tentativa de exposição indevida" },
+  { key: "violacao_limites", label: "Desrespeito a limites profissionais" },
+  { key: "suspeita_menor", label: "Suspeita envolvendo menor (Prioridade Crítica)" },
+  { key: "outro", label: "Outra ocorrência de segurança" },
+] as const;

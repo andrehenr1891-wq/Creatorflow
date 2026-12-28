@@ -19,13 +19,29 @@ const optionalDate = z
 
 export const signUpSchema = z.object({
   fullName: z.string().trim().min(2, "Informe seu nome completo.").max(120),
+  professionalName: z.string().trim().max(120).optional().default(""),
   email: z.string().trim().email("Informe um e-mail válido.").max(180),
   password: z
     .string()
     .min(8, "A senha deve ter pelo menos 8 caracteres.")
     .max(128),
+  contentTypes: z.array(z.string().trim().min(1)).optional().default([]),
+  platforms: z.array(z.string().trim().min(1)).optional().default([]),
+  profileLinks: z
+    .array(
+      z.object({
+        platform: z.string().trim().max(40).default("instagram"),
+        url: z.string().trim().url("Informe um link público válido (https://...)."),
+      })
+    )
+    .max(10)
+    .optional()
+    .default([]),
+  followersEstimate: z.string().trim().max(80).optional().default(""),
+  mainChallenges: z.string().trim().max(2000).optional().default(""),
+  platformGoals: z.string().trim().max(2000).optional().default(""),
   acceptLgpd: z.boolean().refine((v) => v === true, {
-    message: "É necessário concordar com os termos de privacidade e LGPD.",
+    message: "É necessário concordar com os termos de uso e política de privacidade.",
   }),
 });
 
@@ -324,6 +340,7 @@ export const communicationProfileSchema = z.object({
   communication_preferences: z.string().trim().max(2000).optional().default(""),
   preferred_words: z.array(z.string().trim().min(1).max(60)).max(40).default([]),
   avoided_words: z.array(z.string().trim().min(1).max(60)).max(40).default([]),
+  avoided_topics: z.array(z.string().trim().min(1).max(80)).max(40).optional().default([]),
   audience_relationship_style: z.string().trim().max(300).optional().default(""),
   approved_examples: z
     .array(
@@ -418,4 +435,112 @@ export const settingsProfileSchema = z.object({
       weekly_digest: z.boolean(),
     })
     .optional(),
+});
+
+// ==============================================================================
+// Schemas CreatorFlow 2.0 — Aprovação, Planos, Chat, Feedback e Admin Global
+// ==============================================================================
+
+export const creatorApplicationFollowUpSchema = z.object({
+  additionalInfo: z
+    .string()
+    .trim()
+    .min(5, "Escreva as informações adicionais solicitadas pela equipe.")
+    .max(3000),
+  resubmit: z.boolean().optional().default(false),
+});
+
+export const adminReviewApplicationSchema = z.object({
+  action: z.enum([
+    "em_analise",
+    "aguardando_informacoes",
+    "aprovar",
+    "rejeitar",
+  ]),
+  admin_notes: z.string().trim().max(3000).optional().default(""),
+  info_request_message: z.string().trim().max(2000).optional().default(""),
+  rejection_reason: z.string().trim().max(2000).optional().default(""),
+  allow_resubmission: z.boolean().optional().default(true),
+  plan_code: z.string().trim().max(40).optional().default("partner_free"),
+});
+
+export const adminUpdateCreatorSchema = z.object({
+  is_active: z.boolean().optional(),
+  account_status: z
+    .enum(["pending", "under_review", "awaiting_info", "approved", "rejected", "suspended"])
+    .optional(),
+  plan_id: z.string().uuid().optional(),
+  notes: z.string().trim().max(2000).optional(),
+});
+
+export const adminPlanSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(2)
+    .max(40)
+    .regex(/^[a-z0-9_]+$/, "Use apenas letras minúsculas, números e underline."),
+  name: z.string().trim().min(2, "Informe o nome do plano.").max(120),
+  description: z.string().trim().max(1000).optional().default(""),
+  price_brl: z.coerce.number().min(0).default(0),
+  billing_cycle: z.enum(["gratuito", "mensal", "anual"]).default("gratuito"),
+  is_partner_program: z.boolean().default(false),
+  max_users: z.coerce.number().int().min(1).max(500).default(1),
+  storage_limit_mb: z.coerce.number().int().min(50).max(500000).default(1024),
+  ai_monthly_limit: z.coerce.number().int().min(0).max(100000).default(80),
+  enabled_modules: z.array(z.string().trim().min(1)).default([]),
+  partnership_duration_days: z.coerce.number().int().min(1).max(3650).nullable().optional(),
+  status: z.enum(["ativo", "inativo", "em_breve"]).default("ativo"),
+});
+
+export const sendMessageSchema = z.object({
+  conversation_id: z.string().uuid().optional(),
+  body: z.string().trim().min(1, "Digite uma mensagem.").max(5000),
+  category: z
+    .enum(["mensagem", "feedback", "sugestao", "problema"])
+    .optional()
+    .default("mensagem"),
+  attachment_file_ids: z.array(z.string().uuid()).max(5).optional().default([]),
+});
+
+export const updateConversationStatusSchema = z.object({
+  status: z.enum(["aberta", "aguardando_resposta", "resolvida"]),
+});
+
+export const createFeedbackSchema = z.object({
+  title: z.string().trim().min(3, "Informe um título claro para o feedback.").max(180),
+  description: z.string().trim().min(5, "Descreva o contexto ou sugestão.").max(4000),
+  category: z
+    .enum([
+      "sugestao",
+      "problema_tecnico",
+      "dificuldade_uso",
+      "solicitacao_funcionalidade",
+      "experiencia_positiva",
+      "outra",
+    ])
+    .default("sugestao"),
+  suggested_priority: z
+    .enum(["baixa", "media", "alta", "urgente"])
+    .default("media"),
+});
+
+export const adminUpdateFeedbackSchema = z.object({
+  status: z
+    .enum(["recebido", "em_analise", "em_desenvolvimento", "implementado", "nao_planejado"])
+    .optional(),
+  admin_response: z.string().trim().max(4000).optional(),
+  note: z.string().trim().max(1500).optional(),
+  create_dev_task: z.boolean().optional().default(false),
+  dev_task_title: z.string().trim().max(180).optional(),
+  dev_task_priority: z.enum(["baixa", "media", "alta", "urgente"]).optional(),
+});
+
+export const adminGlobalSettingsSchema = z.object({
+  registration_open: z.boolean(),
+  require_manual_approval: z.boolean(),
+  default_partner_plan_code: z.string().trim().min(2).max(40),
+  default_ai_monthly_limit: z.coerce.number().int().min(0).max(100000),
+  welcome_chat_message: z.string().trim().min(5).max(2000),
+  support_email: z.string().trim().email("E-mail de suporte inválido."),
 });
