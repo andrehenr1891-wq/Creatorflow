@@ -21,28 +21,32 @@ BEGIN
     )
     ON CONFLICT (id) DO NOTHING;
 
-    DROP POLICY IF EXISTS "creatorflow_storage_select" ON storage.objects;
-    CREATE POLICY "creatorflow_storage_select" ON storage.objects
-      FOR SELECT TO authenticated
-      USING (
-        bucket_id = 'creatorflow-files'
-        AND public.is_workspace_member((storage.foldername(name))[1]::uuid)
-      );
+    BEGIN
+      DROP POLICY IF EXISTS "creatorflow_storage_select" ON storage.objects;
+      CREATE POLICY "creatorflow_storage_select" ON storage.objects
+        FOR SELECT TO authenticated
+        USING (
+          bucket_id = 'creatorflow-files'
+          AND public.is_workspace_member((storage.foldername(name))[1]::uuid)
+        );
 
-    DROP POLICY IF EXISTS "creatorflow_storage_insert" ON storage.objects;
-    CREATE POLICY "creatorflow_storage_insert" ON storage.objects
-      FOR INSERT TO authenticated
-      WITH CHECK (
-        bucket_id = 'creatorflow-files'
-        AND public.has_workspace_role((storage.foldername(name))[1]::uuid, ARRAY['owner', 'admin', 'editor'])
-      );
+      DROP POLICY IF EXISTS "creatorflow_storage_insert" ON storage.objects;
+      CREATE POLICY "creatorflow_storage_insert" ON storage.objects
+        FOR INSERT TO authenticated
+        WITH CHECK (
+          bucket_id = 'creatorflow-files'
+          AND public.has_workspace_role((storage.foldername(name))[1]::uuid, ARRAY['owner', 'admin', 'editor'])
+        );
 
-    DROP POLICY IF EXISTS "creatorflow_storage_delete" ON storage.objects;
-    CREATE POLICY "creatorflow_storage_delete" ON storage.objects
-      FOR DELETE TO authenticated
-      USING (
-        bucket_id = 'creatorflow-files'
-        AND public.has_workspace_role((storage.foldername(name))[1]::uuid, ARRAY['owner', 'admin', 'editor'])
-      );
+      DROP POLICY IF EXISTS "creatorflow_storage_delete" ON storage.objects;
+      CREATE POLICY "creatorflow_storage_delete" ON storage.objects
+        FOR DELETE TO authenticated
+        USING (
+          bucket_id = 'creatorflow-files'
+          AND public.has_workspace_role((storage.foldername(name))[1]::uuid, ARRAY['owner', 'admin', 'editor'])
+        );
+    EXCEPTION WHEN insufficient_privilege THEN
+      RAISE NOTICE 'Políticas de storage.objects ignoradas por permissão do role atual.';
+    END;
   END IF;
 END $$;

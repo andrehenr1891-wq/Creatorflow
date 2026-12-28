@@ -376,7 +376,8 @@ export async function getAuthContext(): Promise<AuthContext | null> {
       plan,
       profile,
     };
-  } catch {
+  } catch (err) {
+    console.error("[getAuthContext] Falha ao carregar perfil/workspace:", err);
     return null;
   }
 }

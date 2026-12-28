@@ -4,12 +4,13 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "tsx scripts/migrate-prod.ts && next build",
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "db:migrate": "tsx scripts/migrate-local.ts"
+    "db:migrate": "tsx scripts/migrate-local.ts",
+    "db:migrate:prod": "tsx scripts/migrate-prod.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.29",

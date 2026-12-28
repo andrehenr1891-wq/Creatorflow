@@ -2,7 +2,6 @@
 
 import React, { useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ShieldCheck } from "lucide-react";
@@ -14,7 +13,6 @@ import { useToast } from "@/components/ui/toast";
 type FormValues = z.infer<typeof signInSchema>;
 
 export default function LoginPage() {
-  const router = useRouter();
   const { notify } = useToast();
   const [serverError, setServerError] = useState<string | null>(null);
 
@@ -39,8 +37,7 @@ export default function LoginPage() {
       return;
     }
     notify({ type: "success", title: "Bem-vinda de volta ao CreatorFlow!" });
-    router.push(json.data.redirectTo || "/dashboard");
-    router.refresh();
+    window.location.assign(json.data.redirectTo || "/dashboard");
   }
 
   return (

@@ -27,26 +27,33 @@ export async function POST(request: Request) {
     });
 
     const ctx = await getAuthContext();
+    if (!ctx) {
+      return jsonError(
+        "Autenticação confirmada, mas seu perfil/workspace ainda não está provisionado no banco de dados. Aguarde a conclusão das migrations no Supabase ou contate o administrador.",
+        503
+      );
+    }
+
     await recordAuditLog({
       userId: account.userId,
-      workspaceId: ctx?.workspaceId ?? null,
+      workspaceId: ctx.workspaceId,
       action: "auth.login",
       entityType: "user",
       entityId: account.userId,
     });
 
     let redirectTo = "/aguardando-aprovacao";
-    if (ctx?.isSuperAdmin) {
+    if (ctx.isSuperAdmin) {
       redirectTo = "/admin";
-    } else if (ctx?.isApproved) {
+    } else if (ctx.isApproved) {
       redirectTo = ctx.profile.onboarding_completed ? "/dashboard" : "/onboarding";
     }
 
     return jsonOk({
       userId: account.userId,
       email: account.email,
-      systemRole: ctx?.systemRole ?? "creator",
-      accountStatus: ctx?.accountStatus ?? "pending",
+      systemRole: ctx.systemRole,
+      accountStatus: ctx.accountStatus,
       redirectTo,
     });
   } catch (err) {
