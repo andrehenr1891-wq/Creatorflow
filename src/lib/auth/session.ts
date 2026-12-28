@@ -168,6 +168,42 @@ export async function signUpAccount(input: {
 
   if (isSupabaseConfigured()) {
     const supabase = await createSupabaseServerClient();
+    const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+    const serviceKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+
+    if (url && serviceKey) {
+      const admin = createSupabaseAdminClient(url, serviceKey, {
+        auth: { autoRefreshToken: false, persistSession: false },
+      });
+      const { data: created, error: createErr } = await admin.auth.admin.createUser({
+        email,
+        password: input.password,
+        email_confirm: true,
+        user_metadata: meta,
+      });
+
+      if (createErr || !created.user) {
+        const msg = createErr?.message?.toLowerCase().includes("already")
+          ? "Já existe uma conta cadastrada com este e-mail."
+          : createErr?.message || "Não foi possível criar a conta.";
+        throw new Error(msg);
+      }
+
+      const { error: signInErr } = await supabase.auth.signInWithPassword({
+        email,
+        password: input.password,
+      });
+      if (signInErr) {
+        throw new Error(signInErr.message);
+      }
+
+      return {
+        userId: created.user.id,
+        email: created.user.email ?? email,
+        isSuperAdmin,
+      };
+    }
+
     const { data, error } = await supabase.auth.signUp({
       email,
       password: input.password,
